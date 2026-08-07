@@ -93,7 +93,7 @@ class SegmentationTab(QWidget):
         self.sigma_slider.setTickPosition(QSlider.TicksBelow)
 
         self.sigma_spinbox = QDoubleSpinBox()
-        self.sigma_spinbox.setRange(0.0, 10.0)
+        self.sigma_spinbox.setRange(0.0, 30.0)
         self.sigma_spinbox.setSingleStep(0.1)
         self.sigma_spinbox.setValue(0.0)
         self.sigma_spinbox.setDecimals(1)
