@@ -48,21 +48,21 @@ def well_detection(img: Annotated[str, typer.Option(help="Path to plate image (n
                    output: Annotated[str, typer.Option(help="Path to save wells (not used on GUI mode)")] = None,
                    sigma: Annotated[float, typer.Option(help="Intensity of gaussian blur (not used on GUI mode)")] = None,
                    radius: Annotated[int, typer.Option(help="Well radius (not used on GUI mode)")] = None,
-                   gui: Annotated[bool, typer.Option(help="Flag to activate GUI mode")] = False):
+                   cli: Annotated[bool, typer.Option(help="Flag to activate CLI mode")] = False):
     """
     Detect wells from images interactively.
     """
     from CloMA.extras import WellDetectorGUI, detect_wells
     import tkinter as tk
 
-    if gui:
+    if not cli:
         root = tk.Tk()
         WellDetectorGUI(root)
         root.mainloop()
         
     else:
         import cv2
-        if not os.isdir(output): 
+        if not isdir(output): 
             print("output must be dir.") 
             return            
         crops = detect_wells(img, radius, sigma)
