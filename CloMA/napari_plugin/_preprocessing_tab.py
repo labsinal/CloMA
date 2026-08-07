@@ -40,6 +40,8 @@ class PreprocessingTab(CloMATab):
             },
         )
 
+        self.register_layer_widget(self.gui)
+
         # Blur controls
         self.blur_checkbox = QCheckBox("Apply Gaussian blur")
         self.blur_checkbox.setChecked(False)

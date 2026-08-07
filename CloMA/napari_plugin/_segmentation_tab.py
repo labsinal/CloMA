@@ -17,13 +17,14 @@ from qtpy.QtWidgets import (
 )
 from magicgui import magicgui
 from napari.layers import Image, Labels
+from CloMA.napari_plugin._cloma_tab import CloMATab
 from CloMA.segmentation import (
     run_segmentation as run_seg,
     create_circular_mask,
 )
 
 
-class SegmentationTab(QWidget):
+class SegmentationTab(CloMATab):
     """
     Segmentation tab of the CloMA plugin.
 
@@ -36,7 +37,7 @@ class SegmentationTab(QWidget):
     def __init__(self, napari_viewer):
         """Create the segmentation tab."""
 
-        super().__init__()
+        super().__init__(napari_viewer)
 
         # Store napari viewer
         self.viewer = napari_viewer
@@ -113,6 +114,14 @@ class SegmentationTab(QWidget):
             self.run_segmentation,
             call_button="Run Segmentation",
 
+            image={
+                "choices": self.get_image_layers,
+            },
+
+            reference={
+                "choices": self.get_label_layers,
+            },
+
             circle_mask={
                 "widget_type": "FloatSlider",
                 "min": 0.50,
@@ -120,6 +129,8 @@ class SegmentationTab(QWidget):
                 "step": 0.01,
             },
         )
+
+        self.register_layer_widget(self.gui)
 
         ###############################################################
         # Live preview connections
