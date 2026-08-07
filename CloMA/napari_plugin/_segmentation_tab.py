@@ -5,6 +5,8 @@ Segmentation tab for the CloMA napari plugin.
 # Imports
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import (
+    QCheckBox,
+    QDoubleSpinBox,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
@@ -79,6 +81,32 @@ class SegmentationTab(QWidget):
         threshold_layout.addWidget(self.threshold_button)
 
         ###############################################################
+        # Blur controls
+        self.blur_checkbox = QCheckBox("Apply Gaussian blur")
+        self.blur_checkbox.setChecked(False)
+
+        self.sigma_label = QLabel("Sigma:")
+        self.sigma_slider = QSlider(Qt.Horizontal)
+        self.sigma_slider.setRange(0, 100)
+        self.sigma_slider.setValue(0)
+        self.sigma_slider.setTickInterval(10)
+        self.sigma_slider.setTickPosition(QSlider.TicksBelow)
+
+        self.sigma_spinbox = QDoubleSpinBox()
+        self.sigma_spinbox.setRange(0.0, 10.0)
+        self.sigma_spinbox.setSingleStep(0.1)
+        self.sigma_spinbox.setValue(0.0)
+        self.sigma_spinbox.setDecimals(1)
+
+        self.sigma_slider.valueChanged.connect(self._update_sigma_from_slider)
+        self.sigma_spinbox.valueChanged.connect(self._update_sigma_from_spinbox)
+
+        sigma_layout = QHBoxLayout()
+        sigma_layout.addWidget(self.sigma_label)
+        sigma_layout.addWidget(self.sigma_slider)
+        sigma_layout.addWidget(self.sigma_spinbox)
+
+        ###############################################################
         # MagicGUI widget
 
         self.gui = magicgui(
@@ -113,6 +141,8 @@ class SegmentationTab(QWidget):
 
         layout.addWidget(threshold_label)
         layout.addLayout(threshold_layout)
+        layout.addWidget(self.blur_checkbox)
+        layout.addLayout(sigma_layout)
 
         layout.addWidget(self.gui.native)
 
@@ -123,6 +153,12 @@ class SegmentationTab(QWidget):
 
     ##################################################################
     # Threshold helper
+
+    def _update_sigma_from_slider(self, value: int):
+        self.sigma_spinbox.setValue(value / 10.0)
+
+    def _update_sigma_from_spinbox(self, value: float):
+        self.sigma_slider.setValue(int(round(value * 10)))
 
     def threshold_from_contrast(self):
         """
@@ -208,6 +244,9 @@ class SegmentationTab(QWidget):
         # Read threshold from the custom widget
         threshold = self.threshold_slider.value()
 
+        blur = self.blur_checkbox.isChecked()
+        sigma = self.sigma_spinbox.value()
+
         labels = run_seg(
             image=image.data,
             threshold=None if threshold == 0 else threshold,
@@ -219,6 +258,8 @@ class SegmentationTab(QWidget):
             ),
             remove_border=remove_border,
             preprocess=preprocess,
+            blur=blur,
+            sigma=sigma,
             invert=invert,
         )
 

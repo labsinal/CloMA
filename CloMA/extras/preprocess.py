@@ -11,7 +11,7 @@ from skimage.morphology import reconstruction
 ######################################
 # Define helper functions
 
-def preprocess_images(image:ndarray, invert:bool) -> ndarray:
+def preprocess_images(image:ndarray, invert:bool, blur:bool ,sigma: float = 0) -> ndarray:
     """
     Image preprocessment using clahe and background reconstruction subtraction
 
@@ -28,6 +28,9 @@ def preprocess_images(image:ndarray, invert:bool) -> ndarray:
     if len(image.shape) > 2:
         # convert if it is not
         image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+
+    # apply gaussian blur
+    image = cv2.GaussianBlur(image, (15, 15), sigma) if blur else image
 
     # apply clahe filterj
     clahed = clahe.apply(image)

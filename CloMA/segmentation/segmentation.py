@@ -203,6 +203,8 @@ def run_segmentation(
     reference: np.ndarray = None,
     remove_border: bool= True,
     preprocess: bool = False,
+    blur: bool = False,
+    sigma: float = 0,
     invert: bool = True
 ) -> np.ndarray:
     """
@@ -214,7 +216,7 @@ def run_segmentation(
     # if preprocess is set to true, run preprocessment
     if preprocess:
         from CloMA.extras import preprocess_images
-        image = preprocess_images(image, invert)
+        image = preprocess_images(image, invert, blur=blur, sigma=sigma)
 
     # check if image is grayscale
     if (len(image.shape) > 2):

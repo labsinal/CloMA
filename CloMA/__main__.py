@@ -95,6 +95,8 @@ def segment_images(
     reference: Annotated[str, typer.Option(help="Path to reference labels, lave blank for automatic separation")] = None,
     remove_border: Annotated[bool, typer.Option(help="Flag to remove border colonies")] = True,
     preprocess: Annotated[bool, typer.Option(help="Flag to apply preprocessing before segmenting")] = False,
+    blur: Annotated[bool, typer.Option(help="Flag to apply blur during preprocessing")] = False,
+    sigma: Annotated[bool, typer.Option(help="Intensity of the blur during preprocessing")] = 4,
     invert: Annotated[bool, typer.Option(help="Flag to invert or not during preprocessing (only used if preprocess activated)")] = True
 ):
     """
@@ -114,6 +116,8 @@ def segment_images(
                               reference,
                               remove_border,
                               preprocess,
+                              blur,
+                              sigma,
                               invert
                               )
 
