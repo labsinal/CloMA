@@ -231,7 +231,8 @@ class FeaturesTab(CloMATab):
             return
 
         # No labels layer available
-        if self.extract_gui.labels.value is None:
+        labels_widget = self._get_widget_by_name(self.extract_gui, "labels")
+        if labels_widget is None or labels_widget.value is None:
             return
 
         # Selected row in the current (possibly sorted) table
@@ -254,7 +255,8 @@ class FeaturesTab(CloMATab):
 
         if "label" in colony.index:
 
-            labels = self.extract_gui.labels.value
+            labels_widget = self._get_widget_by_name(self.extract_gui, "labels")
+            labels = labels_widget.value if labels_widget is not None else None
 
             if labels is not None:
                 labels.selected_label = int(colony["label"])
@@ -284,6 +286,13 @@ class FeaturesTab(CloMATab):
     ####################################################################
     # Zoom
 
+    def _get_widget_by_name(self, gui, name):
+        """Return a child widget from a magicgui FunctionGui by parameter name."""
+        for widget in gui:
+            if getattr(widget, "name", None) == name:
+                return widget
+        return None
+
     def compute_zoom(self, colony):
         """
         Compute a reasonable zoom level for one colony.
@@ -293,7 +302,8 @@ class FeaturesTab(CloMATab):
         float
             Recommended camera zoom.
         """
-        image = self.extract_gui.image.value
+        image_widget = self._get_widget_by_name(self.extract_gui, "image")
+        image = image_widget.value if image_widget is not None else None
 
         if image is None:
             return None
