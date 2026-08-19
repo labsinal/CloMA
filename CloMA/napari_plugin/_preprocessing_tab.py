@@ -1,7 +1,7 @@
 """
 Preprocessing tab for the CloMA napari plugin.
 """
-# imports
+
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import (
     QCheckBox,
@@ -10,18 +10,17 @@ from qtpy.QtWidgets import (
     QLabel,
     QSlider,
     QVBoxLayout,
-    QWidget,
 )
+
 from magicgui import magicgui
 from napari.layers import Image
 
 from CloMA.napari_plugin._cloma_tab import CloMATab
 from CloMA.extras import preprocess_images
 
-# Create PreprocessingTab class
+
 class PreprocessingTab(CloMATab):
 
-    # Define class constructor
     def __init__(self, napari_viewer):
         super().__init__(napari_viewer)
 
@@ -42,47 +41,88 @@ class PreprocessingTab(CloMATab):
 
         self.register_layer_widget(self.gui)
 
+        # ---------------------------------------------------------
         # Blur controls
+        # ---------------------------------------------------------
+
         self.blur_checkbox = QCheckBox("Apply Gaussian blur")
         self.blur_checkbox.setChecked(False)
 
         self.sigma_label = QLabel("Sigma:")
+
+        # Slider: 0-500 corresponds to sigma 0.0-50.0
         self.sigma_slider = QSlider(Qt.Horizontal)
-        self.sigma_slider.setRange(0, 100)
+        self.sigma_slider.setRange(0, 500)
         self.sigma_slider.setValue(0)
-        self.sigma_slider.setTickInterval(10)
+
+        # Tick every 5.0 sigma
+        self.sigma_slider.setTickInterval(50)
         self.sigma_slider.setTickPosition(QSlider.TicksBelow)
 
+        # Spinbox: actual sigma value
         self.sigma_spinbox = QDoubleSpinBox()
-        self.sigma_spinbox.setRange(0.0, 10.0)
+        self.sigma_spinbox.setRange(0.0, 50.0)
         self.sigma_spinbox.setSingleStep(0.1)
         self.sigma_spinbox.setValue(0.0)
         self.sigma_spinbox.setDecimals(1)
 
-        self.sigma_slider.valueChanged.connect(self._update_sigma_from_slider)
-        self.sigma_spinbox.valueChanged.connect(self._update_sigma_from_spinbox)
+        # Connect controls
+        self.sigma_slider.valueChanged.connect(
+            self._update_sigma_from_slider
+        )
 
-        sigma_row = QHBoxLayout()
-        sigma_row.addWidget(self.sigma_label)
-        sigma_row.addWidget(self.sigma_slider)
-        sigma_row.addWidget(self.sigma_spinbox)
+        self.sigma_spinbox.valueChanged.connect(
+            self._update_sigma_from_spinbox
+        )
 
-        # Build the layout
+        # Sigma layout
+        sigma_layout = QHBoxLayout()
+        sigma_layout.addWidget(self.sigma_label)
+        sigma_layout.addWidget(self.sigma_slider)
+        sigma_layout.addWidget(self.sigma_spinbox)
+
+        # ---------------------------------------------------------
+        # Build layout
+        # ---------------------------------------------------------
+
         layout = QVBoxLayout()
+
         layout.addWidget(self.gui.native)
         layout.addWidget(self.blur_checkbox)
-        layout.addLayout(sigma_row)
+        layout.addLayout(sigma_layout)
 
         # Add stretch for spacing
         layout.addStretch()
 
         self.setLayout(layout)
 
+    # -------------------------------------------------------------
+    # Sigma synchronization
+    # -------------------------------------------------------------
+
     def _update_sigma_from_slider(self, value: int):
-        self.sigma_spinbox.setValue(value / 10.0)
+        """
+        Convert slider value (0-500) to sigma (0.0-50.0).
+        """
+        sigma = value / 10.0
+
+        self.sigma_spinbox.blockSignals(True)
+        self.sigma_spinbox.setValue(sigma)
+        self.sigma_spinbox.blockSignals(False)
 
     def _update_sigma_from_spinbox(self, value: float):
-        self.sigma_slider.setValue(int(round(value * 10)))
+        """
+        Convert sigma (0.0-50.0) to slider value (0-500).
+        """
+        slider_value = round(value * 10)
+
+        self.sigma_slider.blockSignals(True)
+        self.sigma_slider.setValue(slider_value)
+        self.sigma_slider.blockSignals(False)
+
+    # -------------------------------------------------------------
+    # Preprocessing
+    # -------------------------------------------------------------
 
     def run_preprocessing(
         self,

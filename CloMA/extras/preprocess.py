@@ -30,7 +30,7 @@ def preprocess_images(image:ndarray, invert:bool, blur:bool ,sigma: float = 0) -
         image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
     # apply gaussian blur
-    image = cv2.GaussianBlur(image, (15, 15), sigma) if blur else image
+    image = cv2.GaussianBlur(image, (0, 0), sigma) if blur else image
 
     # apply clahe filterj
     clahed = clahe.apply(image)

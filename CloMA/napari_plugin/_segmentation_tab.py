@@ -2,12 +2,10 @@
 Segmentation tab for the CloMA napari plugin.
 """
 
-# Imports
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import (
     QCheckBox,
     QDoubleSpinBox,
-    QWidget,
     QVBoxLayout,
     QHBoxLayout,
     QLabel,
@@ -15,8 +13,10 @@ from qtpy.QtWidgets import (
     QSlider,
     QSpinBox,
 )
+
 from magicgui import magicgui
 from napari.layers import Image, Labels
+
 from CloMA.napari_plugin._cloma_tab import CloMATab
 from CloMA.segmentation import (
     run_segmentation as run_seg,
@@ -30,6 +30,7 @@ class SegmentationTab(CloMATab):
 
     This widget combines:
         - a custom threshold selector
+        - Gaussian blur controls
         - a magicgui parameter form
         - a live circular mask preview
     """
@@ -39,43 +40,39 @@ class SegmentationTab(CloMATab):
 
         super().__init__(napari_viewer)
 
-        # Store napari viewer
         self.viewer = napari_viewer
 
-        # Preview layer (created only once)
+        # Preview layer
         self.preview_layer = None
 
         ###############################################################
-        # Threshold controls (Qt)
+        # Threshold controls
 
-        # Label
         threshold_label = QLabel("Threshold")
 
-        # Slider
         self.threshold_slider = QSlider(Qt.Horizontal)
         self.threshold_slider.setRange(0, 255)
         self.threshold_slider.setValue(0)
 
-        # Numeric input
         self.threshold_spinbox = QSpinBox()
         self.threshold_spinbox.setRange(0, 255)
         self.threshold_spinbox.setValue(0)
 
-        # Keep slider and spinbox synchronized
+        # Synchronize slider and spinbox
         self.threshold_slider.valueChanged.connect(
             self.threshold_spinbox.setValue
         )
+
         self.threshold_spinbox.valueChanged.connect(
             self.threshold_slider.setValue
         )
 
-        # Button to read the current image contrast
+        # From contrast button
         self.threshold_button = QPushButton("From contrast")
         self.threshold_button.clicked.connect(
             self.threshold_from_contrast
         )
 
-        # Horizontal layout for threshold controls
         threshold_layout = QHBoxLayout()
         threshold_layout.addWidget(self.threshold_slider)
         threshold_layout.addWidget(self.threshold_spinbox)
@@ -83,35 +80,55 @@ class SegmentationTab(CloMATab):
 
         ###############################################################
         # Blur controls
+
         self.blur_checkbox = QCheckBox("Apply Gaussian blur")
         self.blur_checkbox.setChecked(False)
 
         self.sigma_label = QLabel("Sigma:")
+
+        # Slider: 0-500 -> sigma 0.0-50.0
         self.sigma_slider = QSlider(Qt.Horizontal)
-        self.sigma_slider.setRange(0, 100)
+        self.sigma_slider.setRange(0, 500)
         self.sigma_slider.setValue(0)
-        self.sigma_slider.setTickInterval(10)
+
+        # Tick every 5.0 sigma
+        self.sigma_slider.setTickInterval(50)
         self.sigma_slider.setTickPosition(QSlider.TicksBelow)
 
+        # Spinbox: sigma 0.0-50.0
         self.sigma_spinbox = QDoubleSpinBox()
-        self.sigma_spinbox.setRange(0.0, 30.0)
+        self.sigma_spinbox.setRange(0.0, 50.0)
         self.sigma_spinbox.setSingleStep(0.1)
         self.sigma_spinbox.setValue(0.0)
         self.sigma_spinbox.setDecimals(1)
 
-        self.sigma_slider.valueChanged.connect(self._update_sigma_from_slider)
-        self.sigma_spinbox.valueChanged.connect(self._update_sigma_from_spinbox)
+        # Synchronize sigma controls
+        self.sigma_slider.valueChanged.connect(
+            self._update_sigma_from_slider
+        )
+
+        self.sigma_spinbox.valueChanged.connect(
+            self._update_sigma_from_spinbox
+        )
 
         sigma_layout = QHBoxLayout()
         sigma_layout.addWidget(self.sigma_label)
         sigma_layout.addWidget(self.sigma_slider)
         sigma_layout.addWidget(self.sigma_spinbox)
 
+        # Disable sigma controls when blur is disabled
+        self.sigma_checkbox_changed(False)
+
+        self.blur_checkbox.toggled.connect(
+            self.sigma_checkbox_changed
+        )
+
         ###############################################################
         # MagicGUI widget
 
         self.gui = magicgui(
             self.run_segmentation,
+
             call_button="Run Segmentation",
 
             image={
@@ -135,12 +152,10 @@ class SegmentationTab(CloMATab):
         ###############################################################
         # Live preview connections
 
-        # Update preview whenever the image changes
         self.gui.image.changed.connect(
             self.update_preview
         )
 
-        # Update preview whenever the circle radius changes
         self.gui.circle_mask.changed.connect(
             self.update_preview
         )
@@ -152,29 +167,58 @@ class SegmentationTab(CloMATab):
 
         layout.addWidget(threshold_label)
         layout.addLayout(threshold_layout)
+
         layout.addWidget(self.blur_checkbox)
         layout.addLayout(sigma_layout)
 
         layout.addWidget(self.gui.native)
 
-        # Push widgets to the top
         layout.addStretch()
 
         self.setLayout(layout)
 
     ##################################################################
-    # Threshold helper
+    # Blur controls
+
+    def sigma_checkbox_changed(self, enabled: bool):
+        """
+        Enable or disable sigma controls depending on whether
+        Gaussian blur is enabled.
+        """
+
+        self.sigma_label.setEnabled(enabled)
+        self.sigma_slider.setEnabled(enabled)
+        self.sigma_spinbox.setEnabled(enabled)
 
     def _update_sigma_from_slider(self, value: int):
-        self.sigma_spinbox.setValue(value / 10.0)
+        """
+        Convert slider value (0-500) to sigma (0.0-50.0).
+        """
+
+        sigma = value / 10.0
+
+        self.sigma_spinbox.blockSignals(True)
+        self.sigma_spinbox.setValue(sigma)
+        self.sigma_spinbox.blockSignals(False)
 
     def _update_sigma_from_spinbox(self, value: float):
-        self.sigma_slider.setValue(int(round(value * 10)))
+        """
+        Convert sigma (0.0-50.0) to slider value (0-500).
+        """
+
+        slider_value = round(value * 10)
+
+        self.sigma_slider.blockSignals(True)
+        self.sigma_slider.setValue(slider_value)
+        self.sigma_slider.blockSignals(False)
+
+    ##################################################################
+    # Threshold helper
 
     def threshold_from_contrast(self):
         """
-        Set the threshold equal to the minimum contrast limit of the
-        selected image.
+        Set the threshold equal to the minimum contrast limit
+        of the selected image.
         """
 
         image = self.gui.image.value
@@ -206,7 +250,6 @@ class SegmentationTab(CloMATab):
             radius=image.data.shape[0] / 2 * radius_factor,
         )
 
-        # Create preview layer only once
         if self.preview_layer is None:
 
             self.preview_layer = self.viewer.add_labels(
@@ -215,23 +258,18 @@ class SegmentationTab(CloMATab):
                 opacity=0.30,
             )
 
-        # Otherwise only replace its data
         else:
 
             self.preview_layer.data = mask.astype(int)
 
     def show_preview(self):
-        """
-        Show preview layer.
-        """
+        """Show preview layer."""
 
         if self.preview_layer is not None:
             self.preview_layer.visible = True
 
     def hide_preview(self):
-        """
-        Hide preview layer.
-        """
+        """Hide preview layer."""
 
         if self.preview_layer is not None:
             self.preview_layer.visible = False
@@ -252,29 +290,40 @@ class SegmentationTab(CloMATab):
         Run colony segmentation.
         """
 
-        # Read threshold from the custom widget
+        # Read custom threshold
         threshold = self.threshold_slider.value()
 
+        # Read blur controls
         blur = self.blur_checkbox.isChecked()
         sigma = self.sigma_spinbox.value()
 
         labels = run_seg(
             image=image.data,
-            threshold=None if threshold == 0 else threshold,
+
+            threshold=(
+                None
+                if threshold == 0
+                else threshold
+            ),
+
             circle_mask=circle_mask,
+
             reference=(
                 reference.data
                 if reference is not None
                 else None
             ),
+
             remove_border=remove_border,
             preprocess=preprocess,
+
             blur=blur,
             sigma=sigma,
+
             invert=invert,
         )
 
-        # Add labels to the viewer
+        # Add segmentation result
         self.viewer.add_labels(
             labels,
             name=f"{image.name}_labels",
