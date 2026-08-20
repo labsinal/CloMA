@@ -14,6 +14,9 @@ from qtpy.QtWidgets import (
     QSpinBox,
 )
 
+from skimage.segmentation import expand_labels as skimage_expand_labels
+
+
 from magicgui import magicgui
 from napari.layers import Image, Labels
 
@@ -44,6 +47,7 @@ class SegmentationTab(CloMATab):
 
         # Preview layer
         self.preview_layer = None
+        self.segmentation_layer = None
 
         ###############################################################
         # Threshold controls
@@ -150,6 +154,36 @@ class SegmentationTab(CloMATab):
         self.register_layer_widget(self.gui)
 
         ###############################################################
+        # Label expansion controls
+
+        self.expansion_slider = QSlider(Qt.Horizontal)
+        self.expansion_slider.setRange(0, 50)
+        self.expansion_slider.setValue(1)
+
+        self.expansion_value = QLabel("1 px")
+        self.expansion_slider.valueChanged.connect(
+            lambda value: self.expansion_value.setText(f"{value} px")
+        )
+
+        expansion_layout = QHBoxLayout()
+        expansion_layout.addWidget(QLabel("Expand labels:"))
+        expansion_layout.addWidget(self.expansion_slider)
+        expansion_layout.addWidget(self.expansion_value)
+
+        self.expand_button = QPushButton("Expand labels")
+        self.expand_button.clicked.connect(self.expand_labels)
+
+        self.expansion_selector = magicgui(
+            self._set_expansion_layer,
+            labels={
+                "label": "Label layer",
+                "choices": self.get_label_layers,
+            },
+            call_button=False,
+        )
+        self.register_layer_widget(self.expansion_selector)
+
+        ###############################################################
         # Live preview connections
 
         self.gui.image.changed.connect(
@@ -172,6 +206,10 @@ class SegmentationTab(CloMATab):
         layout.addLayout(sigma_layout)
 
         layout.addWidget(self.gui.native)
+
+        layout.addLayout(expansion_layout)
+        layout.addWidget(self.expansion_selector.native)
+        layout.addWidget(self.expand_button)
 
         layout.addStretch()
 
@@ -324,7 +362,31 @@ class SegmentationTab(CloMATab):
         )
 
         # Add segmentation result
-        self.viewer.add_labels(
+        self.segmentation_layer = self.viewer.add_labels(
             labels,
             name=f"{image.name}_labels",
         )
+    def expand_labels(self):
+            """Expand the selected label layer by the selected pixel radius."""
+
+            label_layer = self.expansion_selector["labels"].value
+
+            if label_layer is None:
+                return
+
+            distance = self.expansion_slider.value()
+
+            if distance == 0:
+                return
+
+            label_layer.data = skimage_expand_labels(
+                label_layer.data,
+                distance=distance,
+            )
+
+
+    @staticmethod
+    def _set_expansion_layer(labels: Labels = None):
+        """Store the selected layer for label expansion."""
+
+        return labels
