@@ -25,6 +25,12 @@ dependencies = [
     "typer"
 ]
 
+[project.scripts]
+cloma-well-detection = "CloMA.__main__:well_detection"
+cloma-preprocess = "CloMA.__main__:preprocess_images"
+cloma-segmentation = "CloMA.__main__:segment_images"
+cloma-features = "CloMA.__main__:extract_features"
+
 [project.urls]
 Repository = "https://github.com/labsinal/CloMA"
 
