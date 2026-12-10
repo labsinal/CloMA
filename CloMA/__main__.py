@@ -132,6 +132,7 @@ def extract_features(
     seg: Annotated[str, typer.Option(help="Path to segmentation masks to extract features")],
     output: Annotated[str, typer.Option(help="Path to folder or file where image will be saved")],
     img: Annotated[str, typer.Option(help="Path to image for colour related features")] = None,
+    well_diameter_mm: Annotated[float, typer.Option(help="Diameter of the well on the segmented image for conversion from px to mm")] = None
 ):
     """
     Extract features from a segmentation mask and optionally an image.
@@ -140,7 +141,7 @@ def extract_features(
 
     seg_array = _read_image(seg)
     image = _read_image(img) if img is not None else None
-    table = extract_features(segmentation=seg_array, image=image)
+    table = extract_features(segmentation=seg_array, image=image, well_diam_mm=well_diameter_mm)
     _save_table(table, output, f"features_{basename(seg)}")
 
 

@@ -50,6 +50,13 @@ class FeaturesTab(CloMATab):
                 "choices": self.get_image_layers,
             },
 
+            well_diam_mm={
+                "label": "Well diameter (mm; 0 to skip)",
+                "min": 0.0,
+                "max": 1000.0,
+                "step": 0.1,
+            },
+
             call_button="Extract Features",
         )
 
@@ -117,6 +124,7 @@ class FeaturesTab(CloMATab):
         self,
         labels: Labels,
         image: Image = None,
+        well_diam_mm: float = 0.0,
     ):
         """
         Extract colony features from the selected labels layer.
@@ -126,6 +134,7 @@ class FeaturesTab(CloMATab):
         self.df = extract_features(
             segmentation=labels.data,
             image=None if image is None else image.data,
+            well_diam_mm=well_diam_mm if well_diam_mm > 0 else None,
         )
 
         # Update table

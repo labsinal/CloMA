@@ -14,7 +14,7 @@ from skimage.measure import regionprops
 #################################
 # Private helper functions
 
-def _extract_morphology(region, row):
+def _extract_morphology(region, row, well_diam_px = None, well_diam_mm = None):
     """
     Extract morphological features from a segmented object.
 
@@ -51,7 +51,16 @@ def _extract_morphology(region, row):
     row["perimeter_crofton"] = region.perimeter_crofton
     row["solidity"] = region.solidity
 
-
+    if well_diam_mm is not None:
+        scale = well_diam_mm / well_diam_px
+        # quadratic
+        for feat in ["area", "area_bbox", "area_convex", "area_filled"]:
+            row[feat + "_mm2"] = row[feat] * (scale ** 2)
+        # linear
+        for feat in ["axis_major_length", "axis_minor_length",
+                     "equivalent_diameter_area", "feret_diameter_max",
+                     "perimeter", "perimeter_crofton"]:
+            row[feat + "_mm"] = row[feat] * scale
 def _extract_rgb(region, row):
     """
     Extract RGB intensity statistics from a segmented object.
@@ -163,7 +172,7 @@ def _extract_texture(region, grayscale_image, row):
 #################################
 # Public API
 
-def extract_features(segmentation, image=None):
+def extract_features(segmentation, image=None, well_diam_mm = None):
     """
     Extract morphological, intensity, dye, and texture features from a
     labeled segmentation image.
@@ -176,12 +185,15 @@ def extract_features(segmentation, image=None):
         Original RGB image. If provided, intensity, dye, and texture features
         are also extracted. Otherwise, only morphological features are
         computed.
-
+    well_diam_mm : float | None
+        diameter of the well (equivalent to image width) for conversions
     Returns:
     pandas.DataFrame
         DataFrame containing one row per segmented object and one column per
         extracted feature.
     """
+
+    well_diam_px = segmentation.shape[1]
 
     # Store extracted features for every object
     rows = []
@@ -202,7 +214,7 @@ def extract_features(segmentation, image=None):
         row = {}
 
         # Morphological features
-        _extract_morphology(region, row)
+        _extract_morphology(region, row, well_diam_px, well_diam_mm)
 
         if image is not None:
 

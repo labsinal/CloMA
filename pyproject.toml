@@ -38,5 +38,8 @@ Repository = "https://github.com/labsinal/CloMA"
 where = ["."]
 include = ["CloMA*"]
 
+[tool.setuptools.package-data]
+"CloMA.napari_plugin" = ["napari.yaml"]
+
 [project.entry-points."napari.manifest"]
 cloma = "CloMA.napari_plugin:napari.yaml"
