@@ -51,6 +51,11 @@ def _extract_morphology(region, row, well_diam_px = None, well_diam_mm = None):
     row["perimeter_crofton"] = region.perimeter_crofton
     row["solidity"] = region.solidity
 
+    row["circularity"] = 4 * 3.14 * region.area / region.perimeter_crofton
+    row["axis_ratio"] = row["axis_minor_length"] / row["axis_major_length"]
+
+
+
     if well_diam_mm is not None:
         scale = well_diam_mm / well_diam_px
         # quadratic
@@ -120,6 +125,7 @@ def _extract_dye(region, grayscale_image, mean_background, row):
     row["dye_max"] = abs(pixels.max() - mean_background)
     row["dye_min"] = abs(pixels.min() - mean_background)
     row["dye_std"] = pixels.std()
+    row["dye_CV"] = row["dye_std"] / row["dye_mean"]
 
 
 def _extract_texture(region, grayscale_image, row):
